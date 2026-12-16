@@ -4,7 +4,7 @@
 
 ## Встановлення
 
-1. Постійна адреса для Lampa після розгортання GitHub Pages — \`https://nemo15.github.io/lampa-landing-ratings/lampa-landing-ratings.js\`. Для тестування на Google TV можна скористатися [локальним запуском через ADB](DEVELOPMENT.md#локальний-запуск-на-google-tv).
+1. Скопіюй пряму адресу `https://nemo15.github.io/lampa-landing-ratings/lampa-landing-ratings.js`. Для розробки підійде [локальний запуск через ADB](DEVELOPMENT.md#локальний-запуск-на-google-tv).
 2. У Lampa відкрий **Налаштування → Розширення → Додати плагін**. Введи повну адресу JS-файлу та підтвердь.
 3. Відкрий **Налаштування → Оцінки на постерах → MDBList API key**. Введи особистий ключ із **Preferences → API** у MDBList. Поле маскує введене значення. Натисни ↵, щоб зберегти. [MDBList API](https://docs.mdblist.com/docs/api)
 4. У тому ж меню можна незалежно вимкнути IMDb та Popcornmeter. Повернись на **Головна** і дочекайся появи оцінок на видимих постерах.
