@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<title>Перевірка Lampa Landing Ratings</title>
+<style>
+    body { margin: 10px; font: 16px system-ui; }
+    #home { height: 340px; width: 660px; overflow: auto; }
+    #row { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; }
+    .card { width: 190px; }
+    .card__view { position: relative; height: 270px; background: #444; }
+</style>
+<pre id="result" data-status="running">Перевірка триває…</pre>
+<div id="home"><div id="row"></div></div>
+<script>
+'use strict';
+
+const day = 86400000;
+const realNow = Date.now;
+let clockOffset = 0;
+Date.now = () => realNow() + clockOffset;
+
+const parameters = new Map();
+const events = new Map();
+const values = new Map();
+const calls = [];
+const home = document.getElementById('home');
+const row = document.getElementById('row');
+const status = document.getElementById('result');
+let screen = {component: 'main', source: 'tmdb', activity: {render: () => home}};
+let responseMode = 'ok';
+let current = 0;
+let peak = 0;
+let edit;
+
+window.appready = true;
+window.Lampa = {
+    SettingsApi: {addComponent() {}, addParam: (data) => parameters.set(data.param.name, data)},
+    Storage: {get: (name, fallback) => values.has(name) ? values.get(name) : fallback},
+    Activity: {active: () => screen},
+    Listener: {follow: (name, callback) => events.set(name, callback)},
+    Input: {edit: (options, callback) => { edit = {options, callback}; }}
+};
+
+function entry(id, kind) {
+    const scores = {
+        'movie:1': [{source: 'imdb', value: 8.2, score: 82}, {source: 'tomatoes', value: 40}, {source: 'popcorn', value: 87}],
+        'show:1': [{source: 'imdb', value: null, score: 98}, {source: 'popcorn', value: 0}],
+        'movie:2': [{source: 'imdb', value: '7.4'}, {source: 'popcorn', value: null}],
+        'movie:3': [{source: 'imdb', value: 84}, {source: 'tomatoes', value: 96}, {source: 'tmdb', value: 99}],
+        'movie:4': [{source: 'popcorn', value: '73'}]
+    };
+    return {id: id + 1000, type: kind, ids: {tmdb: id}, ratings: scores[kind + ':' + id] || []};
+}
+
+window.fetch = async (address, options) => {
+    const [kind, singleId] = new URL(address).pathname.split('/').slice(2);
+    const ids = options.body ? options.body.getAll('ids').map(Number) : [Number(singleId)];
+    calls.push({kind, ids, batch: Boolean(options.body)});
+    current += 1;
+    peak = Math.max(current, peak);
+    await delay(25);
+    current -= 1;
+    if (responseMode === 'offline') throw new TypeError('fixture');
+    if (responseMode === 'limit') return reply({error: 'Daily API limit exceeded!'}, 429);
+    if (responseMode === 'denied') return reply({error: 'Invalid API key'}, 401);
+    if (responseMode === 'unsupported' && options.body) return reply({error: 'Malformed body'}, 415);
+    const items = ids.filter((id) => id !== 9).map((id) => entry(id, kind)).reverse();
+    if (options.body) return reply(items);
+    return items.length ? reply(items[0]) : reply({error: 'Item not found'}, 404);
+};
+
+function reply(data, code = 200) {
+    return new Response(JSON.stringify(data), {status: code});
+}
+
+function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function until(check, label) {
+    for (let attempt = 0; attempt < 160; attempt += 1) {
+        if (await check()) return;
+        await delay(25);
+    }
+    throw new Error(label);
+}
+
+function assert(condition, label) {
+    if (!condition) throw new Error(label);
+}
+
+function card(id, metadata = {media_type: 'movie'}) {
+    const element = document.createElement('div');
+    element.className = 'card selector';
+    element.tabIndex = 0;
+    element.card_data = {id, ...metadata};
+    element.innerHTML = '<div class="card__view"></div><div class="card__title">Fixture</div>';
+    row.appendChild(element);
+    return element;
+}
+
+function chips(element) {
+    return Array.from(element.querySelectorAll('.landing-ratings-badges > span')).map((chip) => chip.textContent).join(' ');
+}
+
+function enterKey(value) {
+    parameters.get('landing_ratings_mdblist_key_button').onChange();
+    assert(edit.options.password && edit.options.nosave && edit.options.nomic, 'Масковане поле ключа');
+    edit.callback(value);
+}
+
+function toggle(name, value) {
+    const key = 'landing_ratings_mdblist_' + name;
+    values.set(key, value);
+    parameters.get(key).onChange();
+}
+
+async function getStoredCache() {
+    const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('landing_ratings_mdblist', 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = reject;
+    });
+    return new Promise((resolve, reject) => {
+        const request = db.transaction('data').objectStore('data').get('ratings');
+        request.onsuccess = () => { db.close(); resolve(request.result); };
+        request.onerror = reject;
+    });
+}
+
+window.addEventListener('load', async () => {
+    try {
+        const film = card(1);
+        const imdbOnly = card(2);
+        const show = card(1, {first_air_date: '2020-01-01'});
+        const unknown = card(1, {source: 'unverified', media_type: 'movie'});
+        const empty = card(3);
+        const late = card(4);
+        const missing = card(9);
+        film.focus({preventScroll: true});
+        await delay(350);
+        assert(!calls.length, 'Запити потребують ключа');
+        enterKey('fixture-key-1');
+        await until(() => chips(film) && chips(show) && chips(imdbOnly), 'Перші три видимі картки');
+        assert(chips(film) === 'IMDb 8.2 🍿 87%', 'IMDb та Popcornmeter з різними шкалами');
+        assert(chips(show) === '🍿 0%' && chips(imdbOnly) === 'IMDb 7.4', 'Часткові оцінки, нуль, однакові ID різних типів');
+        assert(calls.length === 2 && calls[0].ids.join(',') === '1,2' && peak === 1, 'Групування за типами, лише видимі картки');
+        assert(document.activeElement === film, 'Плагін зберіг фокус');
+        assert(!chips(unknown) && !chips(late), 'Сторонній ID і невидимі постери');
+
+        const replacement = document.createElement('div');
+        replacement.className = 'card__view';
+        film.querySelector('.card__view').replaceWith(replacement);
+        await until(() => chips(film) === 'IMDb 8.2 🍿 87%', 'Перемальована картка з кешу');
+        assert(film.querySelectorAll('.landing-ratings-badges').length === 1 && calls.length === 2, 'Без дублікатів і повторного звернення');
+
+        toggle('popcorn', false);
+        assert(chips(film) === 'IMDb 8.2' && !chips(show), 'Окреме вимкнення Popcornmeter');
+        toggle('imdb', false);
+        assert(!chips(film), 'Обидва вимкнені');
+        toggle('popcorn', true);
+        toggle('imdb', true);
+
+        home.scrollTop = 298;
+        await until(() => chips(late) === '🍿 73%', 'Прокрутка і картка з одним Popcornmeter');
+        assert(!chips(empty), 'Пропуск Tomatometer та некоректної оцінки IMDb');
+        const extra = card(3, {media_type: 'movie'});
+        home.scrollTop = 610;
+        await until(() => calls.some((call) => call.ids.includes(9)), 'Картки додані після прокрутки');
+        await until(async () => (await getStoredCache())?.['movie:9'], 'Кешування пропущеного ID на диску');
+        assert(!chips(missing) && !chips(extra), 'Пропуск відсутніх оцінок');
+
+        home.scrollTop = 0;
+        await delay(330);
+        const beforeLimit = calls.length;
+        clockOffset = 6 * day + 1000;
+        responseMode = 'limit';
+        document.dispatchEvent(new Event('visibilitychange'));
+        await until(() => calls.length === beforeLimit + 1, 'Спроба оновити кеш після 6 діб');
+        await delay(330);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await delay(330);
+        assert(calls.length === beforeLimit + 1 && chips(film) === 'IMDb 8.2 🍿 87%', 'HTTP 429, пауза та доступний кеш');
+
+        clockOffset = 7 * day + 1000;
+        document.dispatchEvent(new Event('visibilitychange'));
+        assert(!chips(film), 'Оцінки старші за 7 діб приховані');
+        responseMode = 'unsupported';
+        enterKey('fixture-key-2');
+        await until(() => chips(film), 'Резервний GET, якщо форма відхилена');
+        assert(calls.some((call) => !call.batch && call.ids[0] === 1), 'GET по одному ID');
+        await until(() => chips(show) && chips(imdbOnly), 'Наступні послідовні GET');
+
+        responseMode = 'offline';
+        const networkFailure = card(10);
+        row.replaceChildren(networkFailure);
+        const beforeOffline = calls.length;
+        await until(() => calls.length > beforeOffline && calls.some((call) => call.ids.includes(10)), 'Помилка мережі');
+        await delay(350);
+        assert(!chips(networkFailure), 'Немає підстановки під час помилки мережі');
+        const beforeDenied = calls.length;
+        responseMode = 'denied';
+        enterKey('fixture-key-3');
+        await until(() => calls.length > beforeDenied, 'HTTP 401');
+        await delay(300);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await delay(300);
+        assert(calls.length === beforeDenied + 1, 'Пауза після HTTP 401');
+
+        const beforeLeaving = calls.length;
+        screen = {component: 'full'};
+        events.get('activity')({type: 'start'});
+        await delay(100);
+        card(11);
+        await delay(350);
+        assert(calls.length === beforeLeaving && peak === 1, 'Область головної та один активний запит');
+        status.dataset.status = 'passed';
+        status.textContent = 'PASS · розділення оцінок, ID, пакетні запити, прокрутка, перемальовування, перемикачі, кеш, 429, 401, GET, мережа, фокус';
+    } catch (error) {
+        status.dataset.status = 'failed';
+        status.textContent = 'FAIL · ' + error.message;
+    }
+});
+</script>
+<script src="lampa-landing-ratings.js"></script>
+</html>
