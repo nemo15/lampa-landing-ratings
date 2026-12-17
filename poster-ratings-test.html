@@ -7,7 +7,7 @@
     #home { height: 340px; width: 660px; overflow: auto; }
     #row { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; }
     .card { width: 190px; }
-    .card__view { position: relative; height: 270px; background: #444; }
+    .card__view { position: relative; height: 270px; margin-bottom: 1em; background: #444; }
 </style>
 <pre id="result" data-status="running">Tests are running…</pre>
 <div id="home"><div id="row"></div></div>
@@ -47,7 +47,7 @@ function entry(id, kind) {
         'show:1': [{source: 'imdb', value: null, score: 98}, {source: 'popcorn', value: 0}],
         'movie:2': [{source: 'imdb', value: '7.4'}, {source: 'popcorn', value: null}],
         'movie:3': [{source: 'imdb', value: 84}, {source: 'tomatoes', value: 96}, {source: 'tmdb', value: 99}],
-        'movie:4': [{source: 'popcorn', value: '73'}]
+        'movie:4': [{source: 'popcorn', value: '43'}]
     };
     return {id: id + 1000, type: kind, ids: {tmdb: id}, ratings: scores[kind + ':' + id] || []};
 }
@@ -145,6 +145,10 @@ window.addEventListener('load', async () => {
         assert(chips(film) === '8.21.2M 🍿87%25K', 'IMDb and Popcornmeter scores');
         assert(film.querySelector('.landing-ratings-imdb img')?.alt === 'IMDb', 'IMDb logo');
         assert(chips(show) === '🍿0%' && chips(imdbOnly) === '7.4', 'Missing scores, zero and media types');
+        assert(film.querySelector('.landing-ratings-imdb strong').className === 'rating-green', 'High score is green');
+        assert(imdbOnly.querySelector('.landing-ratings-imdb strong').className === 'rating-yellow', 'Mid-high score is yellow');
+        assert(show.querySelector('.landing-ratings-popcorn strong').className === 'rating-red', 'Low score is red');
+        assert(film.querySelector('.landing-ratings-badges').getBoundingClientRect().top - film.querySelector('.card__view').getBoundingClientRect().bottom >= 12, 'Badges clear the focus border');
         assert(calls.length === 2 && calls[0].ids.join(',') === '1,2' && peak === 1, 'Batching visible cards by media type');
         assert(document.activeElement === film, 'Focus is preserved');
         assert(!chips(unknown) && !chips(late), 'Unknown source and offscreen posters');
@@ -165,7 +169,8 @@ window.addEventListener('load', async () => {
         toggle('imdb', true);
 
         home.scrollTop = 298;
-        await until(() => chips(late) === '🍿73%', 'Scrolling and Popcornmeter-only card');
+        await until(() => chips(late) === '🍿43%', 'Scrolling and Popcornmeter-only card');
+        assert(late.querySelector('.landing-ratings-popcorn strong').className === 'rating-orange', 'Mid-low score is orange');
         assert(!chips(empty), 'Ignore Tomatometer and invalid IMDb score');
         const extra = card(3, {media_type: 'movie'});
         home.scrollTop = 610;

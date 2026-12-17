@@ -20,6 +20,7 @@ IMDb and Popcornmeter can be toggled independently in **Poster Ratings**. The ke
 
 - Matches movies and TV shows by TMDB ID and media type.
 - Displays the IMDb score on its 0–10 scale and the Rotten Tomatoes audience score as a percentage. Vote counts appear when MDBList provides them.
+- Colors scores green at 75% or higher, yellow at 60–74.9%, orange at 40–59.9%, and red below 40%. IMDb scores use the equivalent 0–10 thresholds.
 - Caches successful results for six days and missing ratings for one day. Cached entries remain available for up to seven days if a refresh fails.
 - Groups visible titles by media type and sends one request at a time. When batch requests are unavailable, it falls back to sequential single-title requests.
 - Respects API rate limits and omits ratings that are unavailable.

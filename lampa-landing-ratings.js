@@ -200,6 +200,11 @@
             }
             var score = document.createElement('strong');
             score.textContent = source === 'imdb' ? value.toFixed(1) : Math.round(value) + '%';
+            var normalized = source === 'imdb' ? value * 10 : value;
+            if (normalized >= 75) score.className = 'rating-green';
+            else if (normalized >= 60) score.className = 'rating-yellow';
+            else if (normalized >= 40) score.className = 'rating-orange';
+            else score.className = 'rating-red';
             chip.appendChild(score);
             var count = rating(votes, Number.MAX_SAFE_INTEGER);
             if (count !== null) {
@@ -491,12 +496,16 @@
         style.textContent =
             '.card > .landing-ratings-badges{' +
                 'display:flex;flex-wrap:wrap;align-items:center;gap:.3em;' +
-                'margin:-.55em 0 .55em;pointer-events:none;line-height:1.2;' +
+                'margin:0 0 .55em;pointer-events:none;line-height:1.2;' +
                 'font-variant-numeric:tabular-nums}' +
             '.landing-ratings-badges > span{' +
                 'display:flex;align-items:center;gap:.25em;white-space:nowrap;border-radius:.35em;background:rgba(16,16,19,.8);' +
                 'color:#fff;padding:.24em .35em;font-size:.9em}' +
             '.landing-ratings-badges strong{font-size:1.1em;font-weight:700}' +
+            '.landing-ratings-badges .rating-green{color:#7ee2a0}' +
+            '.landing-ratings-badges .rating-yellow{color:#f7dc72}' +
+            '.landing-ratings-badges .rating-orange{color:#ffb36a}' +
+            '.landing-ratings-badges .rating-red{color:#ff8888}' +
             '.landing-ratings-badges small{font-size:.7em;color:#bbb}' +
             '.landing-ratings-imdb > img{display:block;width:2.1em;height:1.05em;object-fit:contain}';
         document.head.appendChild(style);
