@@ -181,7 +181,7 @@
         if (view.nextElementSibling !== badge) view.insertAdjacentElement('afterend', badge);
         badge.dataset.ratings = label;
         badge.textContent = '';
-        badge.title = 'Рейтинги через MDBList';
+        badge.title = 'Ratings via MDBList';
 
         function addScore(source, value, votes) {
             if (value === null) return;
@@ -205,12 +205,12 @@
             if (count !== null) {
                 var countElement = document.createElement('small');
                 countElement.textContent = count >= 1000000
-                    ? (count / 1000000).toFixed(1).replace(/\.0$/, '') + 'М'
-                    : count >= 1000 ? (count / 1000).toFixed(1).replace(/\.0$/, '') + 'К' : String(count);
+                    ? (count / 1000000).toFixed(1).replace(/\.0$/, '') + 'M'
+                    : count >= 1000 ? (count / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(count);
                 chip.appendChild(countElement);
             }
             chip.setAttribute('aria-label', (source === 'imdb' ? 'IMDb ' : 'Rotten Tomatoes Popcornmeter ') +
-                score.textContent + (count === null ? '' : ', голосів ' + count));
+                score.textContent + (count === null ? '' : ', votes ' + count));
             badge.appendChild(chip);
         }
 
@@ -275,9 +275,9 @@
 
     function keyDescription() {
         if (status) return status;
-        if (savedKey) return 'Ключ збережено на цьому пристрої';
-        if (!storageAvailable) return 'Локальне сховище недоступне';
-        return 'Введіть особистий ключ MDBList';
+        if (savedKey) return 'API key saved on this device';
+        if (!storageAvailable) return 'Local storage is unavailable';
+        return 'Enter your personal MDBList API key';
     }
 
     function retryLater(response) {
@@ -285,18 +285,18 @@
         if (response && [401, 403].includes(response.code)) {
             networkFailures = 0;
             blockedUntil = Infinity;
-            updateStatus('MDBList відхилив ключ або доступ (HTTP ' + response.code + ')');
+            updateStatus('MDBList rejected the key or access (HTTP ' + response.code + ')');
         } else if (response && response.code === 429) {
             networkFailures = 0;
             var seconds = Number(response.headers.get('Retry-After'));
             var reset = (Math.floor(now / day) + 1) * day;
             var daily = response.body && /daily/i.test(response.body.error || '');
             blockedUntil = seconds > 0 ? now + seconds * 1000 : daily ? reset : now + 5 * 60000;
-            updateStatus('Досягнуто ліміт MDBList');
+            updateStatus('MDBList rate limit reached');
         } else {
             networkFailures += 1;
             blockedUntil = now + 30000 * Math.pow(2, Math.min(networkFailures - 1, 4));
-            updateStatus('MDBList тимчасово недоступний' + (response ? ' (HTTP ' + response.code + ')' : ''));
+            updateStatus('MDBList is temporarily unavailable' + (response ? ' (HTTP ' + response.code + ')' : ''));
         }
     }
 
@@ -437,7 +437,7 @@
         blockedUntil = 0;
         networkFailures = 0;
         savedKey = false;
-        updateStatus(next ? 'Збереження…' : '');
+        updateStatus(next ? 'Saving…' : '');
         stored('apiKey', apiKey).then(function () {
             if (revision !== settingsRevision) return;
             savedKey = Boolean(apiKey);
@@ -445,14 +445,14 @@
         }).catch(function () {
             if (revision !== settingsRevision) return;
             storageAvailable = false;
-            updateStatus('Зміна ключа діє лише до перезапуску Lampa');
+            updateStatus('Key change lasts only until Lampa restarts');
         });
         scheduleBatch();
     }
 
     function start() {
         var stars = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9z"/></svg>';
-        Lampa.SettingsApi.addComponent({ component: plugin, name: 'Оцінки на постерах', icon: stars });
+        Lampa.SettingsApi.addComponent({ component: plugin, name: 'Poster Ratings', icon: stars });
         Lampa.SettingsApi.addParam({
             component: plugin,
             param: { name: plugin + '_key_button', type: 'button' },
@@ -466,7 +466,7 @@
                 }, setKey);
             }
         });
-        [['imdb', 'Показувати IMDb'], ['popcorn', 'Показувати Popcornmeter']].forEach(function (item) {
+        [['imdb', 'Show IMDb'], ['popcorn', 'Show Popcornmeter']].forEach(function (item) {
             Lampa.SettingsApi.addParam({
                 component: plugin,
                 param: { name: plugin + '_' + item[0], type: 'trigger', default: true },

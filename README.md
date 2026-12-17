@@ -1,24 +1,48 @@
-# Оцінки IMDb і Popcornmeter на головній Lampa
+# Lampa Landing Ratings
 
-Під постерами фільмів і серіалів з’являються значки з логотипом IMDb та Popcornmeter. Біля оцінки меншим текстом показано кількість голосів, якщо вона доступна. IMDb має шкалу 0–10, а 🍿 показує аудиторний рейтинг Rotten Tomatoes. Джерело обох значень — MDBList.
+A Lampa plugin that shows IMDb and Rotten Tomatoes Popcornmeter ratings beneath movie and TV posters on the home screen. Each badge displays its source, score and vote count when available. Both ratings come from MDBList, using your personal MDBList API key.
 
-## Встановлення
+## Installation
 
-1. Скопіюй пряму адресу `https://nemo15.github.io/lampa-landing-ratings/lampa-landing-ratings.js`. Для розробки підійде [локальний запуск через ADB](DEVELOPMENT.md#локальний-запуск-на-google-tv).
-2. У Lampa відкрий **Налаштування → Розширення → Додати плагін**. Введи повну адресу JS-файлу та підтвердь.
-3. Відкрий **Налаштування → Оцінки на постерах → MDBList API key**. Введи особистий ключ із **Preferences → API** у MDBList. Поле маскує введене значення. Натисни ↵, щоб зберегти. [MDBList API](https://docs.mdblist.com/docs/api)
-4. У тому ж меню можна незалежно вимкнути IMDb та Popcornmeter. Повернись на **Головна** і дочекайся появи оцінок на видимих постерах.
+1. Open **Settings → Extensions → Add plugin** in Lampa.
+2. Enter this URL.
 
-Ключ зберігається в IndexedDB на пристрої, де відкрито Lampa. Щоб прибрати ключ, зітри значення в полі та збережи порожній рядок. Кешовані оцінки можуть з’являтися до завершення строку кешу. Щоб одразу прибрати значки, вимкни обидва перемикачі. Плагін використовує один особистий ключ MDBList і призначений для домашнього використання. [Правила використання MDBList](https://docs.mdblist.com/docs/api_usage)
+   ~~~text
+   https://nemo15.github.io/lampa-landing-ratings/lampa-landing-ratings.js
+   ~~~
 
-## Якщо оцінки не з’явились
+3. Open **Settings → Poster Ratings → MDBList API key** and enter your personal key from [MDBList Preferences](https://mdblist.com/preferences/#api).
+4. Return to the home screen. Ratings load for visible posters as you browse.
 
-- **Немає пункту «Оцінки на постерах».** Перевір у **Розширеннях** стан саме цього JS-файлу. Переконайся, що пряма адреса повертає JavaScript. Після зміни адреси перезапусти Lampa звичайним способом.
-- **Доступ або ключ відхилено.** Звір ключ із **Preferences → API**, введи його знову й збережи. Статус показується в рядку **MDBList API key**.
-- **Досягнуто ліміт або немає мережі.** Після відновлення доступу повернись до потрібних постерів. Частина оцінок може залишитися з кешу до семи діб із моменту отримання.
-- **Є тільки один значок.** Перевір перемикачі. MDBList може мати лише один із рейтингів для конкретного фільму чи серіалу.
-- **Є значки від кількох розширень.** Пункт **Рейтинги** може належати іншому плагіну. Цей плагін має власний пункт **Оцінки на постерах**.
+IMDb and Popcornmeter can be toggled independently in **Poster Ratings**. The key is stored in the device's IndexedDB. To remove it, clear the key field and save it.
 
-Кроки розробки, ADB, перевірки та публікації описані в [DEVELOPMENT.md](DEVELOPMENT.md).
+## How it works
 
-Логотип IMDb використано з [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:IMDb_Logo_Rectangle.svg).
+- Matches movies and TV shows by TMDB ID and media type.
+- Displays the IMDb score on its 0–10 scale and the Rotten Tomatoes audience score as a percentage. Vote counts appear when MDBList provides them.
+- Caches successful results for six days and missing ratings for one day. Cached entries remain available for up to seven days if a refresh fails.
+- Groups visible titles by media type and sends one request at a time. When batch requests are unavailable, it falls back to sequential single-title requests.
+- Respects API rate limits and omits ratings that are unavailable.
+
+MDBList's free tier currently allows 1,000 requests per day. Limits apply to the account and are shared across its keys and integrations. See the [MDBList API documentation](https://docs.mdblist.com/docs/api) and [usage rules](https://docs.mdblist.com/docs/api_usage).
+
+## Troubleshooting
+
+- **Poster Ratings is missing.** Check that the extension is enabled and its URL loads, then restart Lampa.
+- **The key is rejected.** Check the key in MDBList Preferences and enter it again in Poster Ratings.
+- **A rating is missing.** Check the display toggle. MDBList may not have a score for that title.
+- **A second IMDb badge appears.** Another installed extension may be adding its own poster rating. Check that extension's display settings.
+- **Ratings stop updating.** Check the internet connection and your MDBList quota. Previously cached ratings remain available until they expire.
+
+## Local verification
+
+Serve the repository directory and open the test page in a private browser window.
+
+~~~sh
+node --check lampa-landing-ratings.js
+python3 -m http.server 8765 --bind 127.0.0.1
+~~~
+
+Open http://127.0.0.1:8765/poster-ratings-test.html. The test uses mock responses and does not consume MDBList requests.
+
+Ratings data via [MDBList](https://mdblist.com). IMDb logo artwork is from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:IMDb_Logo_Rectangle.svg).

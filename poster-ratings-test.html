@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="uk">
+<html lang="en">
 <meta charset="utf-8">
-<title>Перевірка Lampa Landing Ratings</title>
+<title>Lampa Landing Ratings Test</title>
 <style>
     body { margin: 10px; font: 16px system-ui; }
     #home { height: 340px; width: 660px; overflow: auto; }
@@ -9,7 +9,7 @@
     .card { width: 190px; }
     .card__view { position: relative; height: 270px; background: #444; }
 </style>
-<pre id="result" data-status="running">Перевірка триває…</pre>
+<pre id="result" data-status="running">Tests are running…</pre>
 <div id="home"><div id="row"></div></div>
 <script>
 'use strict';
@@ -105,7 +105,7 @@ function chips(element) {
 
 function enterKey(value) {
     parameters.get('landing_ratings_mdblist_key_button').onChange();
-    assert(edit.options.password && edit.options.nosave && edit.options.nomic, 'Масковане поле ключа');
+    assert(edit.options.password && edit.options.nosave && edit.options.nomic, 'Masked key field');
     edit.callback(value);
 }
 
@@ -139,39 +139,39 @@ window.addEventListener('load', async () => {
         const missing = card(9);
         film.focus({preventScroll: true});
         await delay(350);
-        assert(!calls.length, 'Запити потребують ключа');
+        assert(!calls.length, 'Requests require a key');
         enterKey('fixture-key-1');
-        await until(() => chips(film) && chips(show) && chips(imdbOnly), 'Перші три видимі картки');
-        assert(chips(film) === '8.21.2М 🍿87%25К', 'IMDb та Popcornmeter з різними шкалами');
-        assert(film.querySelector('.landing-ratings-imdb img')?.alt === 'IMDb', 'Логотип IMDb');
-        assert(chips(show) === '🍿0%' && chips(imdbOnly) === '7.4', 'Часткові оцінки, нуль, однакові ID різних типів');
-        assert(calls.length === 2 && calls[0].ids.join(',') === '1,2' && peak === 1, 'Групування за типами, лише видимі картки');
-        assert(document.activeElement === film, 'Плагін зберіг фокус');
-        assert(!chips(unknown) && !chips(late), 'Сторонній ID і невидимі постери');
+        await until(() => chips(film) && chips(show) && chips(imdbOnly), 'Visible cards');
+        assert(chips(film) === '8.21.2M 🍿87%25K', 'IMDb and Popcornmeter scores');
+        assert(film.querySelector('.landing-ratings-imdb img')?.alt === 'IMDb', 'IMDb logo');
+        assert(chips(show) === '🍿0%' && chips(imdbOnly) === '7.4', 'Missing scores, zero and media types');
+        assert(calls.length === 2 && calls[0].ids.join(',') === '1,2' && peak === 1, 'Batching visible cards by media type');
+        assert(document.activeElement === film, 'Focus is preserved');
+        assert(!chips(unknown) && !chips(late), 'Unknown source and offscreen posters');
 
         const replacement = document.createElement('div');
         replacement.className = 'card__view';
         film.querySelector('.card__view').replaceWith(replacement);
-        await until(() => replacement.nextElementSibling?.classList.contains('landing-ratings-badges') && calls.length === 2, 'Перемальована картка з кешу');
+        await until(() => replacement.nextElementSibling?.classList.contains('landing-ratings-badges') && calls.length === 2, 'Redrawn card uses cache');
         await delay(100);
-        assert(film.querySelectorAll('.landing-ratings-badges').length === 1 && calls.length === 2, 'Без дублікатів і повторного звернення');
-        assert(film.querySelector('.card__view').nextElementSibling.classList.contains('landing-ratings-badges'), 'Оцінки розташовані під постером');
+        assert(film.querySelectorAll('.landing-ratings-badges').length === 1 && calls.length === 2, 'No duplicates or repeated request');
+        assert(film.querySelector('.card__view').nextElementSibling.classList.contains('landing-ratings-badges'), 'Ratings appear below the poster');
 
         toggle('popcorn', false);
-        assert(chips(film) === '8.21.2М' && !chips(show), 'Окреме вимкнення Popcornmeter');
+        assert(chips(film) === '8.21.2M' && !chips(show), 'Popcornmeter toggle');
         toggle('imdb', false);
-        assert(!chips(film), 'Обидва вимкнені');
+        assert(!chips(film), 'Both ratings disabled');
         toggle('popcorn', true);
         toggle('imdb', true);
 
         home.scrollTop = 298;
-        await until(() => chips(late) === '🍿73%', 'Прокрутка і картка з одним Popcornmeter');
-        assert(!chips(empty), 'Пропуск Tomatometer та некоректної оцінки IMDb');
+        await until(() => chips(late) === '🍿73%', 'Scrolling and Popcornmeter-only card');
+        assert(!chips(empty), 'Ignore Tomatometer and invalid IMDb score');
         const extra = card(3, {media_type: 'movie'});
         home.scrollTop = 610;
-        await until(() => calls.some((call) => call.ids.includes(9)), 'Картки додані після прокрутки');
-        await until(async () => (await getStoredCache())?.['movie:9'], 'Кешування пропущеного ID на диску');
-        assert(!chips(missing) && !chips(extra), 'Пропуск відсутніх оцінок');
+        await until(() => calls.some((call) => call.ids.includes(9)), 'Cards added while scrolling');
+        await until(async () => (await getStoredCache())?.['movie:9'], 'Missing ID persisted in cache');
+        assert(!chips(missing) && !chips(extra), 'Missing ratings are omitted');
 
         home.scrollTop = 0;
         await delay(330);
@@ -179,28 +179,28 @@ window.addEventListener('load', async () => {
         clockOffset = 6 * day + 1000;
         responseMode = 'limit';
         document.dispatchEvent(new Event('visibilitychange'));
-        await until(() => calls.length === beforeLimit + 1, 'Спроба оновити кеш після 6 діб');
+        await until(() => calls.length === beforeLimit + 1, 'Refresh after six days');
         await delay(330);
         document.dispatchEvent(new Event('visibilitychange'));
         await delay(330);
-        assert(calls.length === beforeLimit + 1 && chips(film) === '8.21.2М 🍿87%25К', 'HTTP 429, пауза та доступний кеш');
+        assert(calls.length === beforeLimit + 1 && chips(film) === '8.21.2M 🍿87%25K', 'HTTP 429 preserves cache and pauses requests');
 
         clockOffset = 7 * day + 1000;
         document.dispatchEvent(new Event('visibilitychange'));
-        assert(!chips(film), 'Оцінки старші за 7 діб приховані');
+        assert(!chips(film), 'Ratings older than seven days are hidden');
         responseMode = 'unsupported';
         enterKey('fixture-key-2');
-        await until(() => chips(film), 'Резервний GET, якщо форма відхилена');
-        assert(calls.some((call) => !call.batch && call.ids[0] === 1), 'GET по одному ID');
-        await until(() => chips(show) && chips(imdbOnly), 'Наступні послідовні GET');
+        await until(() => chips(film), 'Fallback GET after rejected batch');
+        assert(calls.some((call) => !call.batch && call.ids[0] === 1), 'GET uses one ID');
+        await until(() => chips(show) && chips(imdbOnly), 'Subsequent sequential GET requests');
 
         responseMode = 'offline';
         const networkFailure = card(10);
         row.replaceChildren(networkFailure);
         const beforeOffline = calls.length;
-        await until(() => calls.length > beforeOffline && calls.some((call) => call.ids.includes(10)), 'Помилка мережі');
+        await until(() => calls.length > beforeOffline && calls.some((call) => call.ids.includes(10)), 'Network failure');
         await delay(350);
-        assert(!chips(networkFailure), 'Немає підстановки під час помилки мережі');
+        assert(!chips(networkFailure), 'No substituted rating on network failure');
         const beforeDenied = calls.length;
         responseMode = 'denied';
         enterKey('fixture-key-3');
@@ -208,7 +208,7 @@ window.addEventListener('load', async () => {
         await delay(300);
         document.dispatchEvent(new Event('visibilitychange'));
         await delay(300);
-        assert(calls.length === beforeDenied + 1, 'Пауза після HTTP 401');
+        assert(calls.length === beforeDenied + 1, 'Pause after HTTP 401');
 
         const beforeLeaving = calls.length;
         screen = {component: 'full'};
@@ -216,9 +216,9 @@ window.addEventListener('load', async () => {
         await delay(100);
         card(11);
         await delay(350);
-        assert(calls.length === beforeLeaving && peak === 1, 'Область головної та один активний запит');
+        assert(calls.length === beforeLeaving && peak === 1, 'Home screen scope and one active request');
         status.dataset.status = 'passed';
-        status.textContent = 'PASS · розділення оцінок, ID, пакетні запити, прокрутка, перемальовування, перемикачі, кеш, 429, 401, GET, мережа, фокус';
+        status.textContent = 'PASS · ratings, IDs, batches, scrolling, redraw, toggles, cache, 429, 401, GET, network, focus';
     } catch (error) {
         status.dataset.status = 'failed';
         status.textContent = 'FAIL · ' + error.message;
