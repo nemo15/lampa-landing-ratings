@@ -142,8 +142,8 @@ window.addEventListener('load', async () => {
         assert(!calls.length, 'Запити потребують ключа');
         enterKey('fixture-key-1');
         await until(() => chips(film) && chips(show) && chips(imdbOnly), 'Перші три видимі картки');
-        assert(chips(film) === 'IMDb 8.2 🍿 87%', 'IMDb та Popcornmeter з різними шкалами');
-        assert(chips(show) === '🍿 0%' && chips(imdbOnly) === 'IMDb 7.4', 'Часткові оцінки, нуль, однакові ID різних типів');
+        assert(chips(film) === '⭐ IMDb 8.2/10 🍿 87/100', 'IMDb та Popcornmeter з різними шкалами');
+        assert(chips(show) === '🍿 0/100' && chips(imdbOnly) === '⭐ IMDb 7.4/10', 'Часткові оцінки, нуль, однакові ID різних типів');
         assert(calls.length === 2 && calls[0].ids.join(',') === '1,2' && peak === 1, 'Групування за типами, лише видимі картки');
         assert(document.activeElement === film, 'Плагін зберіг фокус');
         assert(!chips(unknown) && !chips(late), 'Сторонній ID і невидимі постери');
@@ -151,18 +151,20 @@ window.addEventListener('load', async () => {
         const replacement = document.createElement('div');
         replacement.className = 'card__view';
         film.querySelector('.card__view').replaceWith(replacement);
-        await until(() => chips(film) === 'IMDb 8.2 🍿 87%', 'Перемальована картка з кешу');
+        await until(() => replacement.nextElementSibling?.classList.contains('landing-ratings-badges') && calls.length === 2, 'Перемальована картка з кешу');
+        await delay(100);
         assert(film.querySelectorAll('.landing-ratings-badges').length === 1 && calls.length === 2, 'Без дублікатів і повторного звернення');
+        assert(film.querySelector('.card__view').nextElementSibling.classList.contains('landing-ratings-badges'), 'Оцінки розташовані під постером');
 
         toggle('popcorn', false);
-        assert(chips(film) === 'IMDb 8.2' && !chips(show), 'Окреме вимкнення Popcornmeter');
+        assert(chips(film) === '⭐ IMDb 8.2/10' && !chips(show), 'Окреме вимкнення Popcornmeter');
         toggle('imdb', false);
         assert(!chips(film), 'Обидва вимкнені');
         toggle('popcorn', true);
         toggle('imdb', true);
 
         home.scrollTop = 298;
-        await until(() => chips(late) === '🍿 73%', 'Прокрутка і картка з одним Popcornmeter');
+        await until(() => chips(late) === '🍿 73/100', 'Прокрутка і картка з одним Popcornmeter');
         assert(!chips(empty), 'Пропуск Tomatometer та некоректної оцінки IMDb');
         const extra = card(3, {media_type: 'movie'});
         home.scrollTop = 610;
@@ -180,7 +182,7 @@ window.addEventListener('load', async () => {
         await delay(330);
         document.dispatchEvent(new Event('visibilitychange'));
         await delay(330);
-        assert(calls.length === beforeLimit + 1 && chips(film) === 'IMDb 8.2 🍿 87%', 'HTTP 429, пауза та доступний кеш');
+        assert(calls.length === beforeLimit + 1 && chips(film) === '⭐ IMDb 8.2/10 🍿 87/100', 'HTTP 429, пауза та доступний кеш');
 
         clockOffset = 7 * day + 1000;
         document.dispatchEvent(new Event('visibilitychange'));

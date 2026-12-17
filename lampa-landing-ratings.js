@@ -156,19 +156,21 @@
     function render(view, entry) {
         var imdb = entry && enabled('imdb') ? rating(entry.imdb, 10) : null;
         var popcorn = entry && enabled('popcorn') ? rating(entry.popcorn, 100) : null;
-        var badge = view.querySelector('.' + badgeClass);
+        var card = view.closest('.card');
+        if (!card) return;
+        var badge = card.querySelector(':scope > .' + badgeClass);
         if (imdb === null && popcorn === null) {
             if (badge) badge.remove();
             return;
         }
-        var label = (imdb === null ? '' : 'IMDb ' + imdb.toFixed(1)) + '|' +
-            (popcorn === null ? '' : '🍿 ' + Math.round(popcorn) + '%');
+        var label = (imdb === null ? '' : '⭐ IMDb ' + imdb.toFixed(1) + '/10') + '|' +
+            (popcorn === null ? '' : '🍿 ' + Math.round(popcorn) + '/100');
         if (badge && badge.dataset.ratings === label) return;
         if (!badge) {
             badge = document.createElement('div');
             badge.className = badgeClass;
-            view.appendChild(badge);
         }
+        if (view.nextElementSibling !== badge) view.insertAdjacentElement('afterend', badge);
         badge.dataset.ratings = label;
         badge.textContent = '';
         badge.title = 'Рейтинги через MDBList';
@@ -452,14 +454,14 @@
 
         var style = document.createElement('style');
         style.textContent =
-            '.card__view > .landing-ratings-badges{' +
-                'position:absolute;right:.42em;bottom:2.35em;max-width:calc(100% - .84em);' +
-                'z-index:2;display:flex;justify-content:flex-end;align-items:center;gap:.22em;' +
-                'pointer-events:none;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}' +
+            '.card > .landing-ratings-badges{' +
+                'display:flex;flex-wrap:wrap;align-items:center;gap:.3em;' +
+                'margin:-.55em 0 .55em;pointer-events:none;line-height:1.2;' +
+                'font-variant-numeric:tabular-nums}' +
             '.landing-ratings-badges > span{' +
-                'display:block;border-radius:.35em;background:rgba(16,16,19,.92);color:#fff;' +
-                'padding:.29em .37em;font-size:1em;font-weight:700;' +
-                'box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}';
+                'display:block;white-space:nowrap;border-radius:.35em;background:rgba(16,16,19,.8);' +
+                'color:#fff;padding:.24em .35em;font-size:.9em;font-weight:700}'+
+            '.landing-ratings-badges > span:first-child{color:#ffe080}';
         document.head.appendChild(style);
 
         Lampa.Listener.follow('activity', function (event) {
