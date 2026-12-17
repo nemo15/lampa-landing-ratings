@@ -14,6 +14,8 @@
     var batchSize = 30;
     var cacheLimit = 1500;
     var badgeClass = 'landing-ratings-badges';
+    // IMDb logo from Wikimedia Commons, based on IMDb's brand artwork.
+    var imdbLogo = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjEyOCIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMjU2IDEyOCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiByeD0iMTYiIGZpbGw9IiNmNWM1MTgiLz48ZyB0cmFuc2Zvcm09Im1hdHJpeCg0LDAsMCw0LDMyLDI4KSI+PHBvbHlnb24gcG9pbnRzPSIwIDE4IDUgMTggNSAwIDAgMCIvPjxwYXRoIGQ9Ik0gMTUuNjcyNTE4LDAgMTQuNTUzNDgzLDguNDA4NDY5MyAxMy44NTgyMDEsMy44MzUwMjQzIEMgMTMuNjU2NjEsMi4zNzAwOTI2IDEzLjQ2MzI0NywxLjA5MTc1MTIgMTMuMjc4MTEzLDAgSCA3IHYgMTggaCA0LjI0MTYzNSBMIDExLjI1ODA5MSw2LjExMzgwNjggMTMuMDQzNjA5LDE4IGggMy4wMTk3NDggTCAxNy43NTgzNjUsNS44NTE3ODY1IDE3Ljc3MDcwOCwxOCBIIDIyIFYgMCBaIi8+PHBhdGggZD0ibTI0IDE4di0xOGg3LjgwNDU1OWMxLjc2NDc5MyAwIDMuMTk1NDQxIDEuNDE5OTQ0MSAzLjE5NTQ0MSAzLjE3NjYwNDJ2MTEuNjQ2NzkxOGMwIDEuNzU0MzktMS40MjgzMzggMy4xNzY2MDQtMy4xOTU0NDEgMy4xNzY2MDR6bTUuODMyMjQ4LTE0Ljc2MDQ3NjRjLTAuMTk4MzI2LTAuMTA3MTkwMS0wLjU3NzczMi0wLjE1ODgwMDItMS4xMjk1OTYtMC4xNTg4MDAydjExLjgxMDc2MjZjMC43Mjg2MzMgMCAxLjE3NzAyMi0wLjEzMTAxIDEuMzQ1MTY3LTAuNDA0OTQgMC4xNjgxNDYtMC4yNjk5NiAwLjI1NDM3NS0xLjAwMDQ0MSAwLjI1NDM3NS0yLjE5OTM4MnYtNi45NzkyNjgxYzAtMC44MTM4NTA5LTAuMDMwMTgtMS4zMzM5MjE1LTAuMDg2MjMtMS41NjQxODE3LTAuMDU2MDUtMC4yMzAyNjAzLTAuMTgxMDgtMC4zOTcwMDA1LTAuMzgzNzE3LTAuNTA0MTkwNnoiLz48cGF0aCBkPSJtNDQuNDI5OTA4IDQuNTA2ODU4MmgwLjMxOTYxYzEuNzk1MTkyIDAgMy4yNTA0ODIgMS40MDU4MTc3IDMuMjUwNDgyIDMuMTM4MDA5NHY3LjIxNzEyMzRjMCAxLjczMzA3NC0xLjQ1NDgxOCAzLjEzODAwOS0zLjI1MDQ4MiAzLjEzODAwOWgtMC4zMTk2MWMtMS4wOTg0NDYgMC0yLjA2OTYzMy0wLjUyNjMzOC0yLjY1ODAzOC0xLjMzMTcyNmwtMC4yODc5NzQgMS4xMDA1MDRoLTQuNDgzODk2di0xNy43Njg3NzhoNC43ODQzMjZ2NS43ODA1MzU2YzAuNjE4MTcyLTAuNzcwMzc4MiAxLjU3MDgyNS0xLjI3MzY3NzQgMi42NDU1ODItMS4yNzM2Nzc0em0tMS4wMjQzNCA4Ljc3NzM1Nzh2LTQuMjY1MTM3OWMwLTAuNzA0NzM4Ni0wLjA0NTI0LTEuMTY3MjIzNC0wLjEzOTQ5My0xLjM4MDExMzMtMC4wOTQyNS0wLjIxMjg4OTgtMC40NzA0ODctMC4zNDk1NzMyLTAuNzM0MzkzLTAuMzQ5NTczMnMtMC42NzA4ODkgMC4xMTEwODIyLTAuNzUwMDYgMC4yOTgyNzg0djcuMjE5ODA5YzAuMDkwNDggMC4yMDU1NDkgMC40Nzg2MTQgMC4zMTk5MjcgMC43NTAwNiAwLjMxOTkyN3MwLjY2NjUzMS0wLjExMDcwOCAwLjc0OTQ3My0wLjMxOTkyN2MwLjA4Mjk0LTAuMjA5MjIgMC4xMjQ0MTMtMC43MTk0MjEgMC4xMjQ0MTMtMS41MjMyNjN6Ii8+PC9nPjwvc3ZnPg==';
     var cardSelector = '.card__view';
     var cache = Object.create(null);
     var apiKey = '';
@@ -98,11 +100,17 @@
     }
 
     function readRatings(item, time) {
-        var result = { time: time, imdb: null, popcorn: null };
+        var result = { time: time, imdb: null, popcorn: null, imdbVotes: null, popcornVotes: null };
         item.ratings.forEach(function (entry) {
             if (!entry) return;
-            if (entry.source === 'imdb') result.imdb = rating(entry.value, 10);
-            if (entry.source === 'popcorn') result.popcorn = rating(entry.value, 100);
+            if (entry.source === 'imdb') {
+                result.imdb = rating(entry.value, 10);
+                result.imdbVotes = rating(entry.votes, Number.MAX_SAFE_INTEGER);
+            }
+            if (entry.source === 'popcorn') {
+                result.popcorn = rating(entry.value, 100);
+                result.popcornVotes = rating(entry.votes, Number.MAX_SAFE_INTEGER);
+            }
         });
         return result;
     }
@@ -118,6 +126,7 @@
 
     function fresh(entry) {
         if (!entry) return false;
+        if (!Object.prototype.hasOwnProperty.call(entry, 'imdbVotes') || !Object.prototype.hasOwnProperty.call(entry, 'popcornVotes')) return false;
         var duration = entry.imdb === null && entry.popcorn === null ? negativeFreshness : positiveFreshness;
         return Date.now() - entry.time < duration;
     }
@@ -163,8 +172,7 @@
             if (badge) badge.remove();
             return;
         }
-        var label = (imdb === null ? '' : '⭐ IMDb ' + imdb.toFixed(1) + '/10') + '|' +
-            (popcorn === null ? '' : '🍿 ' + Math.round(popcorn) + '/100');
+        var label = JSON.stringify([imdb, popcorn, entry.imdbVotes, entry.popcornVotes]);
         if (badge && badge.dataset.ratings === label) return;
         if (!badge) {
             badge = document.createElement('div');
@@ -174,13 +182,40 @@
         badge.dataset.ratings = label;
         badge.textContent = '';
         badge.title = 'Рейтинги через MDBList';
-        label.split('|').forEach(function (value, index) {
-            if (!value) return;
+
+        function addScore(source, value, votes) {
+            if (value === null) return;
             var chip = document.createElement('span');
-            chip.textContent = value;
-            if (index === 1) chip.setAttribute('aria-label', 'Rotten Tomatoes Popcornmeter ' + Math.round(popcorn) + '%');
+            chip.className = 'landing-ratings-' + source;
+            if (source === 'imdb') {
+                var logo = document.createElement('img');
+                logo.src = imdbLogo;
+                logo.alt = 'IMDb';
+                chip.appendChild(logo);
+            } else {
+                var icon = document.createElement('span');
+                icon.textContent = '🍿';
+                icon.setAttribute('aria-hidden', 'true');
+                chip.appendChild(icon);
+            }
+            var score = document.createElement('strong');
+            score.textContent = source === 'imdb' ? value.toFixed(1) : Math.round(value) + '%';
+            chip.appendChild(score);
+            var count = rating(votes, Number.MAX_SAFE_INTEGER);
+            if (count !== null) {
+                var countElement = document.createElement('small');
+                countElement.textContent = count >= 1000000
+                    ? (count / 1000000).toFixed(1).replace(/\.0$/, '') + 'М'
+                    : count >= 1000 ? (count / 1000).toFixed(1).replace(/\.0$/, '') + 'К' : String(count);
+                chip.appendChild(countElement);
+            }
+            chip.setAttribute('aria-label', (source === 'imdb' ? 'IMDb ' : 'Rotten Tomatoes Popcornmeter ') +
+                score.textContent + (count === null ? '' : ', голосів ' + count));
             badge.appendChild(chip);
-        });
+        }
+
+        addScore('imdb', imdb, entry.imdbVotes);
+        addScore('popcorn', popcorn, entry.popcornVotes);
     }
 
     function renderVisible() {
@@ -307,7 +342,7 @@
             var now = Date.now();
             items.forEach(function (media) {
                 var item = byId.get(media.id);
-                cache[media.key] = item ? readRatings(item, now) : {time: now, imdb: null, popcorn: null};
+                cache[media.key] = item ? readRatings(item, now) : {time: now, imdb: null, popcorn: null, imdbVotes: null, popcornVotes: null};
             });
             networkFailures = 0;
             updateStatus('');
@@ -459,9 +494,11 @@
                 'margin:-.55em 0 .55em;pointer-events:none;line-height:1.2;' +
                 'font-variant-numeric:tabular-nums}' +
             '.landing-ratings-badges > span{' +
-                'display:block;white-space:nowrap;border-radius:.35em;background:rgba(16,16,19,.8);' +
-                'color:#fff;padding:.24em .35em;font-size:.9em;font-weight:700}'+
-            '.landing-ratings-badges > span:first-child{color:#ffe080}';
+                'display:flex;align-items:center;gap:.25em;white-space:nowrap;border-radius:.35em;background:rgba(16,16,19,.8);' +
+                'color:#fff;padding:.24em .35em;font-size:.9em}' +
+            '.landing-ratings-badges strong{font-size:1.1em;font-weight:700}' +
+            '.landing-ratings-badges small{font-size:.7em;color:#bbb}' +
+            '.landing-ratings-imdb > img{display:block;width:2.1em;height:1.05em;object-fit:contain}';
         document.head.appendChild(style);
 
         Lampa.Listener.follow('activity', function (event) {
